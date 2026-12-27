@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Chris
 
 # Written by multicz. The catalog of the Flipper wants major.minor.
-VERSION = "0.0.0"
+VERSION = "0.1.0"
 
 App(
     appid="llm",

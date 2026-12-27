@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "git_head": "e5356754ff5e59c796600f3d7378ffa7af3a66ca",
+  "git_head_short": "e535675",
+  "timestamp": "2026-12-27T16:12:59Z",
+  "components": {
+    "llm": {
+      "version": "0.1.0",
+      "tag": "v0.1.0",
+      "tag_sha": null
+    }
+  }
+}
