@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Chris
+
+# Takes the new models of the Hugging Face Hub, every week or by hand, and proposes them as a pull
+# request. Merging it releases the application with them.
+
+name: models
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch: {}
+
+concurrency:
+  group: models
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: update
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BRANCH: update/models
+      TITLE: "feat(model): update the models from the hub"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Take the models that changed
+        id: update
+        run: |
+          set -euo pipefail
+          scripts/update-models.py > "$RUNNER_TEMP/changes.md"
+          if [ -s "$RUNNER_TEMP/changes.md" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+          cat "$RUNNER_TEMP/changes.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Run them, as the application does
+        if: steps.update.outputs.changed == 'true'
+        run: make test
+      - name: Get the key that signs
+        if: steps.update.outputs.changed == 'true'
+        uses: ./.github/actions/signing-key # zizmor: ignore[self-repository]
+        with:
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
+      - name: Propose them
+        if: steps.update.outputs.changed == 'true'
+        env:
+          # The pull request must start its checks, which the one of GITHUB_TOKEN would not.
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          set -euo pipefail
+          git switch --quiet --create "$BRANCH"
+          git add models models.json
+          git commit --quiet --gpg-sign --message "$TITLE"
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' \
+            push --quiet --force origin "HEAD:refs/heads/${BRANCH}"
+          number=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --body-file "$RUNNER_TEMP/changes.md"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/changes.md"
+          fi
