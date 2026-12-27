@@ -9,13 +9,15 @@ SANITIZE ?= address,undefined
 # The SDK that the application is built with: the one of the last official firmware.
 CHANNEL  ?= release
 BUILD    := build
+# What needs no Flipper: it is tested, and checked by clang-tidy.
+PORTABLE := src/text.c src/keyboard.c
 SOURCES  := $(wildcard src/*.[ch] tests/*.[ch])
 TEST_FLAGS = -g -fno-pie -no-pie \
 	$(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all)
 
 export UFBT_HOME ?= $(CURDIR)/.ufbt
 
-.PHONY: help all sdk launch test format format-check clean
+.PHONY: help all sdk launch test format format-check lint clean
 
 help: ## Show the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -47,6 +49,9 @@ format: ## Format the sources
 
 format-check: ## Check the format of the sources
 	clang-format --dry-run -Werror $(SOURCES)
+
+lint: ## Check the sources that need no Flipper
+	clang-tidy --quiet $(PORTABLE) $(wildcard tests/*.c) -- -std=c11 -Isrc
 
 clean: ## Remove what was built
 	rm -rf $(BUILD) dist
