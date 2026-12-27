@@ -18,7 +18,7 @@ TEST_FLAGS = -g -fno-pie -no-pie \
 
 export UFBT_HOME ?= $(CURDIR)/.ufbt
 
-.PHONY: help all sdk launch test format format-check lint shellcheck clean
+.PHONY: help all sdk launch test format format-check lint shellcheck workflows clean
 
 help: ## Show the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -56,6 +56,10 @@ lint: ## Check the sources that need no Flipper
 
 shellcheck: ## Check the shell scripts
 	shellcheck $(SCRIPTS)
+
+workflows: ## Check the workflows
+	uv run actionlint
+	uv run zizmor --no-progress --offline .github
 
 clean: ## Remove what was built
 	rm -rf $(BUILD) dist
