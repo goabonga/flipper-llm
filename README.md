@@ -29,6 +29,7 @@ computer.
 - `make all`: build `dist/llm.fap`
 - `make launch`: install and start it on a Flipper connected with USB
 - `make test`: run the tests, and every model, on the computer
+- `make format-check` and `make lint`: check the sources, with clang-format and clang-tidy
 
 ## License
 
