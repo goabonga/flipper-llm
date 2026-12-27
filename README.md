@@ -2,6 +2,10 @@
 
 Ask questions to tiny language models that run on the Flipper Zero itself.
 
+<p align="center">
+  <img src="docs/demo.gif" alt="A question to the model GPIO, and its answer">
+</p>
+
 It is an external application for the official firmware. The models answer without a phone nor a
 network, and they can be wrong: check what matters.
 
@@ -14,6 +18,13 @@ network, and they can be wrong: check what matters.
 
 A model is a `.tlm` file. The ones copied to `apps_data/llm` on the SD card are added to the list, and
 take the place of the ones of the application that have the same name.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![The list of the models](docs/screenshots/models.png) | ![A question to the model GPIO](docs/screenshots/question.png) |
+| ![The answer of the model GPIO](docs/screenshots/answer.png) | ![An answer of the model Sub-GHz](docs/screenshots/rolling-code.png) |
 
 ## Models
 
