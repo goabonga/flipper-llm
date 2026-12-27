@@ -18,7 +18,7 @@ TEST_FLAGS = -g -fno-pie -no-pie \
 
 export UFBT_HOME ?= $(CURDIR)/.ufbt
 
-.PHONY: help all sdk launch test format format-check lint shellcheck workflows clean
+.PHONY: help all sdk launch test format format-check lint shellcheck test-scripts workflows clean
 
 help: ## Show the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -56,6 +56,9 @@ lint: ## Check the sources that need no Flipper
 
 shellcheck: ## Check the shell scripts
 	shellcheck $(SCRIPTS)
+
+test-scripts: ## Test the script that updates the models
+	uv run python -m unittest tests/test_update_models.py
 
 workflows: ## Check the workflows
 	uv run actionlint
