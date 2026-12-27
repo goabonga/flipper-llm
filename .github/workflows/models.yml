@@ -2,7 +2,8 @@
 # Copyright (c) 2026 Chris
 
 # Takes the new models of the Hugging Face Hub, every week or by hand, and proposes them as a pull
-# request. Merging it releases the application with them.
+# request. Merging it releases the application with them. An issue is open while a model answers worse
+# than the one it replaces, or when this fails.
 
 name: models
 
@@ -23,6 +24,9 @@ jobs:
     name: update
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write # tells what needs attention
     env:
       BRANCH: update/models
       TITLE: "feat(model): update the models from the hub"
@@ -37,6 +41,7 @@ jobs:
           set -euo pipefail
           scripts/update-models.py > "$RUNNER_TEMP/changes.md"
           if [ -s "$RUNNER_TEMP/changes.md" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+          if grep -q '^> \[!WARNING\]' "$RUNNER_TEMP/changes.md"; then echo "lower=true" >> "$GITHUB_OUTPUT"; fi
           cat "$RUNNER_TEMP/changes.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Run them, as the application does
         if: steps.update.outputs.changed == 'true'
@@ -47,13 +52,29 @@ jobs:
         with:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
+      - name: Open an issue for the lower scores
+        id: issue
+        if: steps.update.outputs.lower == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            echo "Some models of the Hub answer worse than the ones of the application. The pull request"
+            echo "that proposes them closes this issue: merge it to accept them."
+            echo
+            cat "$RUNNER_TEMP/changes.md"
+          } > "$RUNNER_TEMP/issue.md"
+          echo "number=$(scripts/models-issue.sh open "$RUNNER_TEMP/issue.md")" >> "$GITHUB_OUTPUT"
       - name: Propose them
         if: steps.update.outputs.changed == 'true'
         env:
           # The pull request must start its checks, which the one of GITHUB_TOKEN would not.
           GH_TOKEN: ${{ secrets.GH_PAT }}
+          ISSUE: ${{ steps.issue.outputs.number }}
         run: |
           set -euo pipefail
+          if [ -n "$ISSUE" ]; then printf '\nCloses #%s\n' "$ISSUE" >> "$RUNNER_TEMP/changes.md"; fi
           git switch --quiet --create "$BRANCH"
           git add models models.json
           git commit --quiet --gpg-sign --message "$TITLE"
@@ -65,3 +86,16 @@ jobs:
           else
             gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/changes.md"
           fi
+      - name: Close the issue when nothing is wrong
+        if: success() && steps.update.outputs.lower != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/models-issue.sh close "The last update has no lower score, and did not fail."
+      - name: Open an issue for the failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "The update of the models failed: [the log of the run]($RUN) tells why." > "$RUNNER_TEMP/issue.md"
+          scripts/models-issue.sh open "$RUNNER_TEMP/issue.md"
