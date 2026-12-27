@@ -12,12 +12,13 @@ BUILD    := build
 # What needs no Flipper: it is tested, and checked by clang-tidy.
 PORTABLE := src/text.c src/keyboard.c
 SOURCES  := $(wildcard src/*.[ch] tests/*.[ch])
+SCRIPTS  := $(wildcard scripts/*.sh .github/actions/*/*.sh)
 TEST_FLAGS = -g -fno-pie -no-pie \
 	$(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all)
 
 export UFBT_HOME ?= $(CURDIR)/.ufbt
 
-.PHONY: help all sdk launch test format format-check lint clean
+.PHONY: help all sdk launch test format format-check lint shellcheck clean
 
 help: ## Show the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -52,6 +53,9 @@ format-check: ## Check the format of the sources
 
 lint: ## Check the sources that need no Flipper
 	clang-tidy --quiet $(PORTABLE) $(wildcard tests/*.c) -- -std=c11 -Isrc
+
+shellcheck: ## Check the shell scripts
+	shellcheck $(SCRIPTS)
 
 clean: ## Remove what was built
 	rm -rf $(BUILD) dist
