@@ -71,6 +71,7 @@ jobs:
           enable-cache: true
           cache-suffix: ${{ github.job }}
       - run: uv sync --frozen --only-group dev
+      - run: make test-scripts
       - run: make workflows
 
   multicz:
