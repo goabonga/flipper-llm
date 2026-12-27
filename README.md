@@ -33,7 +33,10 @@ Hub, and are trained by [hf-models](https://github.com/goabonga/hf-models).
 
 Every week, the pipeline `models` takes the ones that changed there and proposes them as a pull request.
 By hand, `scripts/update-models.py` does the same in the working tree. `models.json` keeps the commit of
-the Hub that was read last, and the scores of the models taken from it.
+the Hub that was read last, and the scores of the models.
+
+The pull request compares the scores. When one is lower than before, it starts with a warning, and an
+issue stays open until it is merged. An issue also tells that the pipeline failed.
 
 ## Development
 
@@ -45,7 +48,7 @@ computer.
 - `make launch`: install and start it on a Flipper connected with USB
 - `make test`: run the tests, and every model, on the computer
 - `make format-check` and `make lint`: check the sources, with clang-format and clang-tidy
-- `make shellcheck` and `make workflows`: check the scripts and the pipelines
+- `make shellcheck`, `make test-scripts` and `make workflows`: check the scripts and the pipelines
 
 ## Releases
 
