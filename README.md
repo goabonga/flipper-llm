@@ -20,6 +20,9 @@ take the place of the ones of the application that have the same name.
 They come from [goabonga/flipper-llm](https://huggingface.co/goabonga/flipper-llm) on the Hugging Face
 Hub, and are trained by [hf-models](https://github.com/goabonga/hf-models).
 
+`scripts/update-models.py` takes the ones that changed there. `models.json` keeps the commit of the Hub
+that was read last, and the scores of the models taken from it.
+
 ## Development
 
 You need [uv](https://docs.astral.sh/uv/) to build the application, and a C compiler to test it on the
