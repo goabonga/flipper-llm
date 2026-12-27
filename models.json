@@ -1,6 +1,16 @@
 {
   "revision": "541a4fc77a3f519a7d314103e922e3725e7aca99",
   "scores": {
-    "GPIO": 0.921
+    "BadUSB": 0.903,
+    "Bluetooth": 0.863,
+    "Flipper": 0.872,
+    "GPIO": 0.921,
+    "Infrared": 0.957,
+    "NFC": 0.931,
+    "RFID": 0.893,
+    "Sub-GHz": 0.948,
+    "U2F": 0.87,
+    "WiFi Board": 0.898,
+    "iButton": 0.915
   }
 }
