@@ -15,11 +15,13 @@ TEST_FLAGS = -g -fno-pie -no-pie \
 help: ## Show the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-test: $(BUILD)/test_text $(BUILD)/test_models ## Run the tests, on the computer
+test: $(BUILD)/test_text $(BUILD)/test_keyboard $(BUILD)/test_models ## Run the tests, on the computer
 	$(BUILD)/test_text
+	$(BUILD)/test_keyboard
 	find models -name '*.tlm' -print0 | sort -z | xargs -0 $(BUILD)/test_models
 
 $(BUILD)/test_text: tests/test_text.c src/text.c
+$(BUILD)/test_keyboard: tests/test_keyboard.c src/keyboard.c src/text.c
 $(BUILD)/test_models: tests/test_models.c src/tiny_llama.c
 
 $(BUILD)/test_%: $(wildcard src/*.h) tests/check.h
