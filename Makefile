@@ -9,12 +9,13 @@ SANITIZE ?= address,undefined
 # The SDK that the application is built with: the one of the last official firmware.
 CHANNEL  ?= release
 BUILD    := build
+SOURCES  := $(wildcard src/*.[ch] tests/*.[ch])
 TEST_FLAGS = -g -fno-pie -no-pie \
 	$(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all)
 
 export UFBT_HOME ?= $(CURDIR)/.ufbt
 
-.PHONY: help all sdk launch test clean
+.PHONY: help all sdk launch test format format-check clean
 
 help: ## Show the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -40,6 +41,12 @@ $(BUILD)/test_models: tests/test_models.c src/tiny_llama.c
 $(BUILD)/test_%: $(wildcard src/*.h) tests/check.h
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(TEST_FLAGS) $(LDFLAGS) -o $@ $(filter %.c,$^) -lm
+
+format: ## Format the sources
+	clang-format -i $(SOURCES)
+
+format-check: ## Check the format of the sources
+	clang-format --dry-run -Werror $(SOURCES)
 
 clean: ## Remove what was built
 	rm -rf $(BUILD) dist
