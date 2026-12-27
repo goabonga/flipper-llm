@@ -57,6 +57,15 @@ application when it changed. The release holds `llm.fap`, its checksum and its b
 
 The pipelines need three secrets: `GH_PAT`, `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`.
 
+## Flipper catalog
+
+The [catalog](https://github.com/flipperdevices/flipper-application-catalog) builds the application from
+this repository. `scripts/catalog-manifest.py` prints its `manifest.yml`, which goes to
+`applications/Tools/llm` there, with a pull request for each version.
+
+The screenshots of `docs/screenshots` go with it. They have to be taken with the button of qFlipper, and
+not be modified: the catalog refuses any other image.
+
 ## License
 
 [MIT](LICENSE). The inference is derived from [llama2.c](https://github.com/karpathy/llama2.c).
