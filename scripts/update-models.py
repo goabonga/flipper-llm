@@ -6,7 +6,7 @@
 
 They are read at the last commit of the main branch, which models.json keeps with their scores.
 A model that the Hub does not have stays. Prints what changed, in Markdown, and nothing when all
-is up to date.
+is up to date. The models that answer worse than before come first.
 """
 
 import json
@@ -41,13 +41,33 @@ def percent(score: float | None) -> str:
     return "unknown" if score is None else f"{score:.1%}"
 
 
+def describe(changes: list[tuple[str, float | None, float | None]]) -> str:
+    """What a list of (name, score before, score now) changes, in Markdown"""
+    lower = []
+    rows = []
+    for name, before, now in changes:
+        change = "unknown"
+        if before is not None and now is not None:
+            # In tenths of a point, as they are shown.
+            points = round(now * 1000) - round(before * 1000)
+            change = f"{points / 10:+.1f}" if points else "0"
+            if points < 0:
+                lower.append(name)
+        rows.append(f"| {name} | {percent(before)} | {percent(now)} | {change} |")
+    lines = []
+    if lower:
+        lines = ["> [!WARNING]", f"> Lower scores than before: {', '.join(lower)}.", ""]
+    lines += ["| Model | Score before | Score now | Points |", "| --- | --- | --- | --- |", *rows]
+    return "\n".join(lines)
+
+
 def main() -> None:
     hub = json.loads(fetch(f"api/models/{REPOSITORY}"))
     revision = hub["sha"]
     files = {entry["rfilename"] for entry in hub["siblings"]}
     scores = json.loads(RECORD.read_text())["scores"] if RECORD.exists() else {}
 
-    rows = []
+    changes = []
     for file in sorted(files, key=str.lower):
         if "/" in file or not file.endswith(".tlm"):
             continue
@@ -62,17 +82,16 @@ def main() -> None:
         if f"scores/{name}.json" in files:
             report = json.loads(fetch(f"{at}/scores/{urllib.parse.quote(name)}.json"))
             now = scores[name] = float(report["scores"]["all"])
-        rows.append(f"| {name} | {percent(before)} | {percent(now)} |")
+        changes.append((name, before, now))
         MODELS.mkdir(exist_ok=True)
         path.write_bytes(content)
-    if not rows:
+    if not changes:
         return
 
     record = {"revision": revision, "scores": dict(sorted(scores.items()))}
     RECORD.write_text(json.dumps(record, indent=2) + "\n")
     print(f"From [{REPOSITORY}]({HUB}/{REPOSITORY}/tree/{revision}) at `{revision[:7]}`.\n")
-    print("| Model | Score before | Score now |\n| --- | --- | --- |")
-    print("\n".join(rows))
+    print(describe(changes))
 
 
 if __name__ == "__main__":
