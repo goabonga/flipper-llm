@@ -6,14 +6,27 @@ CFLAGS   ?= -O2
 CFLAGS   += -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc
 # Unit tests run with the address and undefined behaviour sanitizers.
 SANITIZE ?= address,undefined
+# The SDK that the application is built with: the one of the last official firmware.
+CHANNEL  ?= release
 BUILD    := build
 TEST_FLAGS = -g -fno-pie -no-pie \
 	$(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-sanitize-recover=all)
 
-.PHONY: help test clean
+export UFBT_HOME ?= $(CURDIR)/.ufbt
+
+.PHONY: help all sdk launch test clean
 
 help: ## Show the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+sdk: ## Get the SDK of the last official firmware (CHANNEL=)
+	uv run ufbt update --channel=$(CHANNEL)
+
+all: ## Build dist/llm.fap
+	uv run ufbt
+
+launch: ## Build, install and start the application on a Flipper connected with USB
+	uv run ufbt launch
 
 test: $(BUILD)/test_text $(BUILD)/test_keyboard $(BUILD)/test_models ## Run the tests, on the computer
 	$(BUILD)/test_text
@@ -29,4 +42,4 @@ $(BUILD)/test_%: $(wildcard src/*.h) tests/check.h
 	$(CC) $(CFLAGS) $(TEST_FLAGS) $(LDFLAGS) -o $@ $(filter %.c,$^) -lm
 
 clean: ## Remove what was built
-	rm -rf $(BUILD)
+	rm -rf $(BUILD) dist
