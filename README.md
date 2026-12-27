@@ -20,8 +20,9 @@ take the place of the ones of the application that have the same name.
 They come from [goabonga/flipper-llm](https://huggingface.co/goabonga/flipper-llm) on the Hugging Face
 Hub, and are trained by [hf-models](https://github.com/goabonga/hf-models).
 
-`scripts/update-models.py` takes the ones that changed there. `models.json` keeps the commit of the Hub
-that was read last, and the scores of the models taken from it.
+Every week, the pipeline `models` takes the ones that changed there and proposes them as a pull request.
+By hand, `scripts/update-models.py` does the same in the working tree. `models.json` keeps the commit of
+the Hub that was read last, and the scores of the models taken from it.
 
 ## Development
 
@@ -33,6 +34,14 @@ computer.
 - `make launch`: install and start it on a Flipper connected with USB
 - `make test`: run the tests, and every model, on the computer
 - `make format-check` and `make lint`: check the sources, with clang-format and clang-tidy
+- `make shellcheck` and `make workflows`: check the scripts and the pipelines
+
+## Releases
+
+A push to `main` runs the pipeline `main`: it signs the commits that are not, tests, and releases the
+application when it changed. The release holds `llm.fap`, its checksum and its build provenance.
+
+The pipelines need three secrets: `GH_PAT`, `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`.
 
 ## License
 
